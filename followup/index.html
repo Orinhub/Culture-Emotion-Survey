@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emotion Perception Study (follow-up)</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mute:#5d6678;--line:#d9dde5;--accent:#2f5fd0;--accent-ink:#fff;--bad:#c0392b;--sel:#e6edfc}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Bengali","Noto Sans Devanagari",Arial,sans-serif}
+  main{max-width:720px;margin:0 auto;padding:16px}
+  h1{font-size:1.35rem;margin:.2em 0 .6em} h2{font-size:1.1rem;margin:1.2em 0 .4em}
+  .panel,.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}
+  .card.bad{border-color:var(--bad);box-shadow:0 0 0 2px rgba(192,57,43,.15)}
+  .card.skipped .blocks{opacity:.35;pointer-events:none}
+  label{display:block;font-weight:600;margin:12px 0 4px} .opt{font-weight:400;color:var(--mute)}
+  select,input[type=text]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:1rem;background:#fff}
+  button{font:inherit;cursor:pointer}
+  .btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:11px 18px;font-weight:600}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+  .note{color:var(--mute);font-size:.92rem} .err{color:var(--bad);font-weight:600;margin-top:10px}
+  .demo{background:#fff4d6;border:1px solid #e8cf80;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:.9rem}
+  .bar{height:8px;background:#e3e7ee;border-radius:99px;overflow:hidden;margin:6px 0 14px}.bar>i{display:block;height:100%;background:var(--accent)}
+  .scene{background:#f3f5f9;border-radius:8px;padding:12px;margin:8px 0 12px}
+  .scene b{display:block;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-bottom:2px}
+  .item-text{font-size:1.08rem}
+  .item-text.bn{font-family:"Noto Sans Bengali","Kalpurush",sans-serif;line-height:1.8}
+  .item-text.hi{font-family:"Noto Sans Devanagari","Mangal",sans-serif;line-height:1.8}
+  .item-text.ur{font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Alvi Nastaleeq","Noto Naskh Arabic",serif;line-height:2.3;font-size:1.2rem}
+  .q{font-weight:650;margin:14px 0 6px}
+  .emo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  @media (max-width:480px){.emo{grid-template-columns:repeat(2,1fr)}}
+  .emo-btn{padding:10px 4px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  .emo-btn.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .int{margin:10px 2px 2px}
+  .slider{width:100%;height:34px;-webkit-appearance:none;appearance:none;background:transparent;margin:0}
+  .slider::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:#cfd6e4}
+  .slider::-moz-range-track{height:6px;border-radius:99px;background:#cfd6e4}
+  .slider::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--accent);margin-top:-10px;border:3px solid #fff;box-shadow:0 0 0 1px var(--accent)}
+  .slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 0 0 1px var(--accent)}
+  .slider.untouched::-webkit-slider-thumb{opacity:0} .slider.untouched::-moz-range-thumb{opacity:0}
+  .ticks{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:.85rem;color:var(--mute)}
+  .ticks span:nth-child(2){text-align:center}.ticks span:nth-child(3){text-align:right}
+  .int-out{font-size:.9rem;color:var(--mute);margin-top:4px}
+  .skip{background:none;border:0;color:var(--mute);text-decoration:underline;padding:4px 0;margin-top:10px}
+  ul{padding-left:1.2em} li{margin:.25em 0}
+  .code{font:700 1.4rem/1.2 ui-monospace,Menlo,Consolas,monospace;background:#eef2fb;border-radius:8px;padding:10px 14px;display:inline-block}
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+/* ============================== CONFIG ============================== */
+const CONFIG = {
+  // Paste the Apps Script web-app URL (ends in /exec) of the NEW follow-up sheet. While it is left as-is the page
+  // runs in DEMO mode: everything works, but nothing is saved anywhere.
+  APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbykzYBsgCj1yRmalZppyk5xz4en1uGI9upGAr7rxf9mK_eulxePQ8VcUV9nBIgDzeDl/exec",
+  ITEMS_URL: "items.json",          // your existing items file; put a copy next to this index.html
+  ITEMS_PER_PAGE: 10,
+  ROUND: "followup-1",              // written to the "batch" column so these answers are easy to tell apart
+  CONTACT: "18244910576@163.com",    // shown on the consent screen
+};
+
+// Follow-up round: every annotator answers ALL of the listed items of their group, and only those.
+// (Items that had no majority or only 1 rater in the first round.)
+const FOLLOWUP = {
+ "BD-Bengali": [
+  "BD_FAM_03",
+  "BD_FAM_04",
+  "BD_FAM_05",
+  "BD_SOC_02",
+  "BD_SOC_03",
+  "BD_SOC_05",
+  "BD_APP_02",
+  "BD_APP_03",
+  "BD_APP_04",
+  "BD_APP_05",
+  "BD_REL_04",
+  "BD_SEX_01",
+  "BD_SEX_03",
+  "BD_SEX_04",
+  "BD_SEX_05",
+  "BD_PRO_01",
+  "BD_PRO_04",
+  "BD_PRO_05",
+  "BD_FOOD_02",
+  "BD_FOOD_03",
+  "BD_PRIV_04",
+  "BD_EMO_01",
+  "BD_EMO_04",
+  "BD_EMO_05",
+  "BD_PUB_01",
+  "BD_PUB_02",
+  "BD_PUB_05"
+ ],
+ "IN-Hindi": [
+  "IN_FAM_01",
+  "IN_FAM_02",
+  "IN_FAM_04",
+  "IN_FAM_05",
+  "IN_SOC_01",
+  "IN_SOC_04",
+  "IN_SOC_05",
+  "IN_APP_01",
+  "IN_APP_05",
+  "IN_REL_01",
+  "IN_REL_05",
+  "IN_SEX_02",
+  "IN_SEX_04",
+  "IN_SEX_05",
+  "IN_PRO_03",
+  "IN_PRO_04",
+  "IN_PRO_05",
+  "IN_FOOD_01",
+  "IN_FOOD_02",
+  "IN_FOOD_03",
+  "IN_FOOD_05",
+  "IN_PRIV_01",
+  "IN_PRIV_04",
+  "IN_PRIV_05",
+  "IN_EMO_01",
+  "IN_EMO_03",
+  "IN_PUB_02",
+  "IN_PUB_03",
+  "IN_PUB_04",
+  "IN_PUB_05"
+ ],
+ "PK-Urdu": [
+  "PK_FAM_01",
+  "PK_FAM_04",
+  "PK_SOC_01",
+  "PK_SOC_03",
+  "PK_SOC_04",
+  "PK_APP_01",
+  "PK_APP_02",
+  "PK_REL_03",
+  "PK_REL_04",
+  "PK_SEX_02",
+  "PK_SEX_05",
+  "PK_PRO_02",
+  "PK_PRO_03",
+  "PK_PRO_04",
+  "PK_PRO_05",
+  "PK_FOOD_01",
+  "PK_FOOD_02",
+  "PK_FOOD_03",
+  "PK_FOOD_04",
+  "PK_FOOD_05",
+  "PK_PRIV_01",
+  "PK_PRIV_03",
+  "PK_PRIV_04",
+  "PK_PRIV_05",
+  "PK_EMO_02",
+  "PK_EMO_03",
+  "PK_EMO_04",
+  "PK_PUB_02",
+  "PK_PUB_03",
+  "PK_PUB_05"
+ ]
+};
+const pagesFor = v => Math.ceil(FOLLOWUP[v].length / CONFIG.ITEMS_PER_PAGE);
+
+const EMOTIONS  = ["Joy","Fear","Anger","Shame","Guilt","Disgust","Sadness","Neutral"];
+const INTENSITY = ["Low","Moderate","High"];
+
+// Country + language -> study group. Anything else is shown the "not recruiting" screen.
+const VARIANTS = {
+  "BD-Bengali": { country:"Bangladesh", language:"Bengali", lang:"bn", cls:"bn", dir:"ltr", prefix:"BD" },
+  "IN-Hindi":   { country:"India",      language:"Hindi",   lang:"hi", cls:"hi", dir:"ltr", prefix:"IN" },
+  "PK-Urdu":    { country:"Pakistan",   language:"Urdu",    lang:"ur", cls:"ur", dir:"rtl", prefix:"PK" },
+};
+
+/* ============================== ITEMS ==============================
+   Loaded from items.json (the same file as in the first round); only the ids listed in FOLLOWUP are used. */
+let ITEMS = null;
+async function loadItems(){
+  const res = await fetch(CONFIG.ITEMS_URL, {cache:"no-store"});
+  if(!res.ok) throw new Error("items.json not found (HTTP "+res.status+")");
+  const all = await res.json();
+  const out = {}, missing = [];
+  Object.keys(FOLLOWUP).forEach(v=>{
+    const byId = {};
+    (all[v]||[]).forEach(it=>byId[it.id]=it);
+    out[v] = FOLLOWUP[v].map(id=>{ if(!byId[id]) missing.push(id); return byId[id]; }).filter(Boolean);
+  });
+  if(missing.length) throw new Error("items missing from items.json: "+missing.join(", "));
+  ITEMS = out;
+}
+
+/* ============================== HELPERS ============================== */
+const $app=document.getElementById("app");
+function h(tag,attrs,...kids){
+  const el=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){
+    if(k==="class") el.className=v;
+    else if(k.startsWith("on")) el.addEventListener(k.slice(2),v);
+    else if(v===true) el.setAttribute(k,"");
+    else if(v!==false&&v!=null) el.setAttribute(k,v);
+  }
+  for(const k of kids.flat()){ if(k==null||k===false) continue; el.append(k.nodeType?k:document.createTextNode(k)); }
+  return el;
+}
+function show(...nodes){ $app.replaceChildren(demoBanner(),...nodes.flat(Infinity)); window.scrollTo(0,0); }
+const live=()=>/^https:\/\/script\.google\.com\//.test(CONFIG.APPS_SCRIPT_URL);
+function demoBanner(){ return live()?document.createComment(""):h("div",{class:"demo"},"Demo mode: no backend URL is set, so responses are NOT being saved."); }
+
+function hash(s){let x=1779033703^s.length;for(let i=0;i<s.length;i++){x=Math.imul(x^s.charCodeAt(i),3432918353);x=x<<13|x>>>19;}return x>>>0;}
+function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function shuffle(arr,r){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function newId(prefix){
+  const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const b=new Uint8Array(6); crypto.getRandomValues(b);
+  return prefix+"-"+[...b].map(x=>chars[x%chars.length]).join("");
+}
+
+/* ============================== STATE ============================== */
+const LS="emo_followup_state_v1";
+let state=null;
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(state));}catch(e){}};
+const load=()=>{try{return JSON.parse(localStorage.getItem(LS));}catch(e){return null;}};
+
+async function post(payload){
+  if(!live()){ console.log("DEMO payload",payload); return {ok:true,demo:true}; }
+  let err;
+  for(let t=0;t<3;t++){
+    try{
+      const res=await fetch(CONFIG.APPS_SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});
+      const j=await res.json(); if(j.ok) return j; err=new Error(j.error||"server error");
+    }catch(e){err=e;}
+    await new Promise(r=>setTimeout(r,800*(t+1)));
+  }
+  throw err;
+}
+
+/* ============================== SCREENS ============================== */
+function start(){
+  const s=load();
+  if(s&&s.consented&&!s.done){
+    show(h("div",{class:"panel"},
+      h("h1",null,"Welcome back"),
+      h("p",null,`You have an unfinished session (code ${s.id}), at page ${s.page} of ${pagesFor(s.variant)}.`),
+      h("div",{class:"row"},
+        h("button",{class:"btn",onclick:()=>{state=s;showPage();}},"Continue"),
+        h("button",{class:"btn ghost",onclick:()=>{if(confirm("Start over with a new session? Pages you already submitted stay saved.")){localStorage.removeItem(LS);showIntake();}}},"Start a new session"))));
+  } else showIntake();
+}
+
+function select(id,label,options,optional){
+  return [h("label",{for:id},label,optional?h("span",{class:"opt"}," (optional)"):null),
+    h("select",{id},h("option",{value:""},optional?"Prefer not to say":"Select…"),options.map(o=>h("option",{value:o},o)))];
+}
+
+function showIntake(){
+  const err=h("div",{class:"err"});
+  const codeBox=h("input",{type:"text",id:"resume",placeholder:"e.g. BD-K7M2QX",autocomplete:"off"});
+  const form=h("div",{class:"panel"},
+    h("h1",null,"Emotion Perception Study"),
+    h("p",null,"Thank you for your interest. First, a few quick questions about you. They are used only to describe the group of participants."),
+    select("country","Which country are you from?",["Bangladesh","India","Pakistan","Other"]),
+    select("language","Which language do you speak at home?",["Bengali","Hindi","Urdu","Other"]),
+    select("age","Your age",["Under 18","18–24","25–34","35–44","45–54","55+"]),
+    select("gender","Gender",["Female","Male","Non-binary / other"],true),
+    select("religion","Religion",["Islam","Hinduism","Christianity","Buddhism","Other religion","No religion"],true),
+    err,
+    h("div",{class:"row"},h("button",{class:"btn",onclick:()=>{
+      const v=id=>document.getElementById(id).value;
+      if(!v("country")||!v("language")||!v("age")){err.textContent="Please answer country, language and age.";return;}
+      const key=Object.keys(VARIANTS).find(k=>VARIANTS[k].country===v("country")&&VARIANTS[k].language===v("language"));
+      if(!key||v("age")==="Under 18"){
+        show(h("div",{class:"panel"},h("h1",null,"Thank you"),
+          h("p",null,"This study is not currently recruiting participants in your group. We appreciate your interest.")));return;
+      }
+      const batch=CONFIG.ROUND;
+      state={id:newId(VARIANTS[key].prefix),variant:key,batch,consented:false,page:1,answers:{},done:false,
+        demo:{country:v("country"),language:v("language"),age_band:v("age"),gender:v("gender"),religion:v("religion")}};
+      showConsent();
+    }},"Continue")),
+    h("h2",null,"Already started?"),
+    h("p",{class:"note"},"Enter the code you were given to continue on this device."),
+    codeBox,
+    h("div",{class:"row"},h("button",{class:"btn ghost",onclick:async()=>{
+      const id=codeBox.value.trim().toUpperCase(); if(!id) return;
+      if(!live()){err.textContent="Resuming by code needs the backend; it is off in demo mode.";return;}
+      try{
+        const r=await (await fetch(`${CONFIG.APPS_SCRIPT_URL}?id=${encodeURIComponent(id)}`)).json();
+        if(!r.found){err.textContent="Code not found.";return;}
+        if(!FOLLOWUP[r.variant]){err.textContent="That code belongs to a different survey.";return;}
+        state={id,variant:r.variant,batch:r.batch||CONFIG.ROUND,consented:true,page:1,answers:{},done:false,demo:{}};
+        const saved=new Set();
+        (r.rows||[]).forEach(x=>{saved.add(x.item_id);
+          state.answers[x.item_id]=x.skipped?{skipped:true}:{sup:x.sup,supInt:x.supInt,exp:x.exp,expInt:x.expInt};});
+        const first=buildSequence().findIndex(it=>!saved.has(it.id));
+        if(first<0) state.done=true; else state.page=Math.floor(first/CONFIG.ITEMS_PER_PAGE)+1;
+        state.done?showDone():(save(),showPage());
+      }catch(e){err.textContent="Could not reach the server. Check your connection and try again.";}
+    }},"Continue with code")));
+  show(form);
+}
+
+function showConsent(){
+  const box=h("input",{type:"checkbox",id:"agree"});
+  const err=h("div",{class:"err"});
+  const btn=h("button",{class:"btn",onclick:async()=>{
+    if(!box.checked){err.textContent="Please tick the box to agree.";return;}
+    btn.disabled=true;err.textContent="";
+    state.consented=true;state.consentedAt=new Date().toISOString();
+    try{
+      await post({type:"annotator",annotator_id:state.id,variant:state.variant,batch:state.batch,...state.demo,
+        consented_at:state.consentedAt,user_agent:navigator.userAgent});
+      save();showPage();
+    }catch(e){state.consented=false;btn.disabled=false;err.textContent="Connection problem. Please try again.";}
+  }},"Start");
+  show(h("div",{class:"panel"},
+    h("h1",null,"Instructions and consent"),
+    h("h2",null,"What this study is about"),
+    h("p",null,"We are studying how people from different cultures read emotion in everyday conversations. Your answers will help us test whether AI language models understand these differences."),
+    h("h2",null,"What you will do"),
+    h("p",null,`You will read ${FOLLOWUP[state.variant].length} short situations, each with something that someone says to you. For each one, imagine it is said to you and answer two questions:`),
+    h("ul",null,
+      h("li",null,h("b",null,"What would you genuinely feel?"),"  (your inner emotion)"),
+      h("li",null,h("b",null,"What would you outwardly show?"),"  (the emotion other people would see)")),
+    h("p",null,"These can be the same or different. For each, pick one emotion and set how strong it is (Low, Moderate or High). There are no right or wrong answers; we want your honest first reaction. Your answers describe how you think you would react, which may differ from how you would feel in real life."),
+    h("p",null,`It takes about 30 to 45 minutes. The survey has ${pagesFor(state.variant)} pages of up to ${CONFIG.ITEMS_PER_PAGE} items. Your answers are saved after each page, so you can stop and continue later with your code.`),
+    h("h2",null,"Your rights"),
+    h("ul",null,
+      h("li",null,"Taking part is voluntary. You can skip any item using the Skip button, and stop at any time without giving a reason."),
+      h("li",null,"Some situations touch on sensitive topics such as religion, relationships, family expectations and sexuality. Skip anything that makes you uncomfortable."),
+      h("li",null,"We do not collect your name, email or IP address. You get a random code; your answers are linked only to that code."),
+      h("li",null,"Answers are stored in a password-protected Google Sheet accessible only to the research team, and will be used for research and reported in aggregate."),
+      h("li",null,`To withdraw your data later, send your code to ${CONFIG.CONTACT}. The data linked to that code will be deleted.`)),
+    h("label",{style:"display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:16px"},box,
+      h("span",null,"I am 18 or older, I have read the above, and I agree to take part.")),
+    err,h("div",{class:"row"},btn),
+    h("p",{class:"note"},"[Add your ethics approval number and institution here before launch.]")));
+}
+
+/* ----- question pages ----- */
+function buildSequence(){
+  return shuffle(ITEMS[state.variant].slice(), rng(hash(state.id)));   // same order every time for this code
+}
+const orderFor=item=>rng(hash(state.id+item.id))()<0.5?"SE":"ES"; // S = suppressed first, E = expressed first
+
+function emotionBlock(a,key,label){
+  const grid=h("div",{class:"emo",role:"group","aria-label":label});
+  EMOTIONS.forEach(e=>{
+    const b=h("button",{type:"button",class:"emo-btn"+(a[key]===e?" sel":""),"aria-pressed":String(a[key]===e),
+      onclick:ev=>{
+        a[key]=e;
+        [...grid.children].forEach(c=>{const on=c.dataset.v===e;c.classList.toggle("sel",on);c.setAttribute("aria-pressed",String(on));});
+        ev.currentTarget.closest(".card").classList.remove("bad");save();
+      }},e);
+    b.dataset.v=e;grid.append(b);
+  });
+  return grid;
+}
+function intensityBlock(a,key){
+  const cur=a[key];
+  const input=h("input",{type:"range",min:1,max:3,step:1,value:cur?INTENSITY.indexOf(cur)+1:2,
+    class:"slider"+(cur?"":" untouched"),"aria-label":"Intensity: low, moderate or high"});
+  const out=h("div",{class:"int-out"},cur?`Selected: ${cur}`:"Tap or drag the slider to choose how strong");
+  const set=()=>{input.classList.remove("untouched");const v=INTENSITY[+input.value-1];a[key]=v;out.textContent=`Selected: ${v}`;
+    input.closest(".card").classList.remove("bad");save();};
+  ["input","change","pointerup"].forEach(ev=>input.addEventListener(ev,set));
+  return h("div",{class:"int"},input,h("div",{class:"ticks"},h("span",null,"Low"),h("span",null,"Moderate"),h("span",null,"High")),out);
+}
+function judgement(a,item,which){
+  const sup=which==="S";
+  const q=sup?"How strong is the emotion you would genuinely feel?":"How strong is the emotion you would outwardly show?";
+  return h("div",null,
+    h("div",{class:"q"},sup?"If this were said to you, what would you genuinely feel?":"If this were said to you, what would you outwardly show?"),
+    emotionBlock(a,sup?"sup":"exp",sup?"Genuinely feel":"Outwardly show"),
+    h("div",{class:"q",style:"font-weight:500"},q),
+    intensityBlock(a,sup?"supInt":"expInt"));
+}
+function renderCard(item,n){
+  const V=VARIANTS[state.variant];
+  const a=state.answers[item.id]||(state.answers[item.id]={});
+  const txt=t=>h("div",{class:"item-text "+V.cls,lang:V.lang,dir:V.dir},t);
+  const order=orderFor(item)==="SE"?["S","E"]:["E","S"];
+  const blocks=h("div",{class:"blocks"},order.map(w=>judgement(a,item,w)));
+  const card=h("section",{class:"card"+(a.skipped?" skipped":""),id:"c-"+item.id},
+    h("div",{class:"note"},`Item ${n}`),
+    h("div",{class:"scene"},h("b",null,"Situation"),txt(item.setup)),
+    h("div",{class:"scene"},h("b",null,"Said to you"),txt(item.dialogue)),
+    blocks,
+    h("button",{type:"button",class:"skip",onclick:ev=>{
+      a.skipped=!a.skipped;card.classList.toggle("skipped",a.skipped);card.classList.remove("bad");
+      ev.currentTarget.textContent=a.skipped?"Undo skip":"Skip this item";save();}},a.skipped?"Undo skip":"Skip this item"));
+  return card;
+}
+const complete=a=>a&&(a.skipped||(a.sup&&a.supInt&&a.exp&&a.expInt));
+
+function showPage(){
+  const seq=buildSequence();
+  const per=CONFIG.ITEMS_PER_PAGE, base=(state.page-1)*per;
+  const items=seq.slice(base,base+per);
+  const t0=Date.now();
+  const err=h("div",{class:"err"});
+  const nPages=pagesFor(state.variant);
+  const last=state.page===nPages;
+  const btn=h("button",{class:"btn",onclick:async()=>{
+    const bad=items.filter(it=>!complete(state.answers[it.id]));
+    items.forEach(it=>document.getElementById("c-"+it.id).classList.toggle("bad",bad.includes(it)));
+    if(bad.length){err.textContent=`Please answer, or skip, the highlighted item${bad.length>1?"s":""} (${bad.length} left).`;
+      document.getElementById("c-"+bad[0].id).scrollIntoView({behavior:"smooth",block:"center"});return;}
+    err.textContent="";btn.disabled=true;btn.textContent="Saving…";
+    const rows=items.map(it=>{
+      const a=state.answers[it.id],sk=!!a.skipped;
+      return {item_id:it.id,is_attention:!!it.attention,
+        attention_pass:it.attention?(!sk&&a.sup==="Joy"&&a.exp==="Neutral"&&a.supInt==="Low"&&a.expInt==="Low"):"",
+        order_shown:orderFor(it),sup_emotion:sk?"":a.sup,sup_intensity:sk?"":a.supInt,
+        exp_emotion:sk?"":a.exp,exp_intensity:sk?"":a.expInt,skipped:sk};
+    });
+    try{
+      await post({type:"responses",annotator_id:state.id,variant:state.variant,page:state.page,
+        page_seconds:Math.round((Date.now()-t0)/1000),rows});
+      state.page+=1;
+      if(state.page>nPages){state.done=true;save();showDone();}else{save();showPage();}
+    }catch(e){btn.disabled=false;btn.textContent=last?"Submit":"Save and continue";
+      err.textContent="Could not save this page (connection problem). Your answers are still here. Please try again.";}
+  }},last?"Submit":"Save and continue");
+  show(
+    h("div",{class:"note"},`Page ${state.page} of ${nPages}   ·   your code: ${state.id}`),
+    h("div",{class:"bar"},h("i",{style:`width:${((state.page-1)/nPages)*100}%`})),
+    items.map((it,i)=>renderCard(it,base+i+1)),
+    err,h("div",{class:"row"},btn));
+}
+
+function showDone(){
+  show(h("div",{class:"panel"},h("h1",null,"Thank you!"),
+    h("p",null,"All your answers have been saved. This is your completion code:"),
+    h("p",null,h("span",{class:"code"},state.id)),
+    h("p",{class:"note"},`Keep it if you need to claim payment or ask for your data to be deleted (${CONFIG.CONTACT}).`)));
+}
+
+loadItems().then(start).catch(e=>{
+  show(h("div",{class:"panel"},h("h1",null,"Survey unavailable"),
+    h("p",null,"The questions could not be loaded. Please try again later or contact "+CONFIG.CONTACT+"."),
+    h("p",{class:"note"},String(e.message||e))));
+});
+</script>
+</body>
+</html>
