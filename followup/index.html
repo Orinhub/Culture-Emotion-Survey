@@ -12,7 +12,6 @@
   h1{font-size:1.35rem;margin:.2em 0 .6em} h2{font-size:1.1rem;margin:1.2em 0 .4em}
   .panel,.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}
   .card.bad{border-color:var(--bad);box-shadow:0 0 0 2px rgba(192,57,43,.15)}
-  .card.skipped .blocks{opacity:.35;pointer-events:none}
   label{display:block;font-weight:600;margin:12px 0 4px} .opt{font-weight:400;color:var(--mute)}
   select,input[type=text]{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:1rem;background:#fff}
   button{font:inherit;cursor:pointer}
@@ -32,8 +31,16 @@
   .q{font-weight:650;margin:14px 0 6px}
   .emo{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
   @media (max-width:480px){.emo{grid-template-columns:repeat(2,1fr)}}
-  .emo-btn{padding:10px 4px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
-  .emo-btn.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .emo-btn{--c:#6b7384;--tint:#eceef2;--on:#fff;padding:10px 4px;border:1px solid var(--c);border-left:6px solid var(--c);border-radius:8px;background:var(--tint);color:var(--ink);font-weight:600}
+  .emo-btn.sel{background:var(--c);color:var(--on);border-color:var(--c)}
+  .emo-btn[data-v="Joy"]{--c:#f2b705;--tint:#fff6d6;--on:#1d2330}
+  .emo-btn[data-v="Fear"]{--c:#7e57c2;--tint:#efe9fa}
+  .emo-btn[data-v="Anger"]{--c:#d63b3b;--tint:#fbe6e6}
+  .emo-btn[data-v="Shame"]{--c:#d6559b;--tint:#fbe7f1}
+  .emo-btn[data-v="Guilt"]{--c:#c8621a;--tint:#fdebdc}
+  .emo-btn[data-v="Disgust"]{--c:#2f8a41;--tint:#e5f4e8}
+  .emo-btn[data-v="Sadness"]{--c:#3b78c9;--tint:#e4eefa}
+  .emo-btn[data-v="Neutral"]{--c:#6b7384;--tint:#eceef2}
   .int{margin:10px 2px 2px}
   .slider{width:100%;height:34px;-webkit-appearance:none;appearance:none;background:transparent;margin:0}
   .slider::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:#cfd6e4}
@@ -44,7 +51,6 @@
   .ticks{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:.85rem;color:var(--mute)}
   .ticks span:nth-child(2){text-align:center}.ticks span:nth-child(3){text-align:right}
   .int-out{font-size:.9rem;color:var(--mute);margin-top:4px}
-  .skip{background:none;border:0;color:var(--mute);text-decoration:underline;padding:4px 0;margin-top:10px}
   ul{padding-left:1.2em} li{margin:.25em 0}
   .code{font:700 1.4rem/1.2 ui-monospace,Menlo,Consolas,monospace;background:#eef2fb;border-radius:8px;padding:10px 14px;display:inline-block}
 </style>
@@ -325,8 +331,8 @@ function showConsent(){
     h("p",null,`It takes about 30 to 45 minutes. The survey has ${pagesFor(state.variant)} pages of up to ${CONFIG.ITEMS_PER_PAGE} items. Your answers are saved after each page, so you can stop and continue later with your code.`),
     h("h2",null,"Your rights"),
     h("ul",null,
-      h("li",null,"Taking part is voluntary. You can skip any item using the Skip button, and stop at any time without giving a reason."),
-      h("li",null,"Some situations touch on sensitive topics such as religion, relationships, family expectations and sexuality. Skip anything that makes you uncomfortable."),
+      h("li",null,"Taking part is voluntary. You can stop at any time without giving a reason; the pages you already submitted stay saved."),
+      h("li",null,"Some situations touch on sensitive topics such as religion, relationships, family expectations and sexuality. Stop at any time if something makes you uncomfortable."),
       h("li",null,"We do not collect your name, email or IP address. You get a random code; your answers are linked only to that code."),
       h("li",null,"Answers are stored in a password-protected Google Sheet accessible only to the research team, and will be used for research and reported in aggregate."),
       h("li",null,`To withdraw your data later, send your code to ${CONFIG.CONTACT}. The data linked to that code will be deleted.`)),
@@ -380,17 +386,14 @@ function renderCard(item,n){
   const txt=t=>h("div",{class:"item-text "+V.cls,lang:V.lang,dir:V.dir},t);
   const order=orderFor(item)==="SE"?["S","E"]:["E","S"];
   const blocks=h("div",{class:"blocks"},order.map(w=>judgement(a,item,w)));
-  const card=h("section",{class:"card"+(a.skipped?" skipped":""),id:"c-"+item.id},
+  const card=h("section",{class:"card",id:"c-"+item.id},
     h("div",{class:"note"},`Item ${n}`),
     h("div",{class:"scene"},h("b",null,"Situation"),txt(item.setup)),
     h("div",{class:"scene"},h("b",null,"Said to you"),txt(item.dialogue)),
-    blocks,
-    h("button",{type:"button",class:"skip",onclick:ev=>{
-      a.skipped=!a.skipped;card.classList.toggle("skipped",a.skipped);card.classList.remove("bad");
-      ev.currentTarget.textContent=a.skipped?"Undo skip":"Skip this item";save();}},a.skipped?"Undo skip":"Skip this item"));
+    blocks);
   return card;
 }
-const complete=a=>a&&(a.skipped||(a.sup&&a.supInt&&a.exp&&a.expInt));
+const complete=a=>a&&a.sup&&a.supInt&&a.exp&&a.expInt;
 
 function showPage(){
   const seq=buildSequence();
@@ -403,11 +406,11 @@ function showPage(){
   const btn=h("button",{class:"btn",onclick:async()=>{
     const bad=items.filter(it=>!complete(state.answers[it.id]));
     items.forEach(it=>document.getElementById("c-"+it.id).classList.toggle("bad",bad.includes(it)));
-    if(bad.length){err.textContent=`Please answer, or skip, the highlighted item${bad.length>1?"s":""} (${bad.length} left).`;
+    if(bad.length){err.textContent=`Please answer the highlighted item${bad.length>1?"s":""} (${bad.length} left).`;
       document.getElementById("c-"+bad[0].id).scrollIntoView({behavior:"smooth",block:"center"});return;}
     err.textContent="";btn.disabled=true;btn.textContent="Saving…";
     const rows=items.map(it=>{
-      const a=state.answers[it.id],sk=!!a.skipped;
+      const a=state.answers[it.id],sk=false;
       return {item_id:it.id,is_attention:!!it.attention,
         attention_pass:it.attention?(!sk&&a.sup==="Joy"&&a.exp==="Neutral"&&a.supInt==="Low"&&a.expInt==="Low"):"",
         order_shown:orderFor(it),sup_emotion:sk?"":a.sup,sup_intensity:sk?"":a.supInt,
