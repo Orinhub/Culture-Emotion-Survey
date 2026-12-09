@@ -86,7 +86,6 @@ const VARIANTS = {
   "BD-Bengali": { country:"Bangladesh", language:"Bengali", lang:"bn", cls:"bn", dir:"ltr", prefix:"BD" },
   "IN-Hindi":   { country:"India",      language:"Hindi",   lang:"hi", cls:"hi", dir:"ltr", prefix:"IN" },
   "PK-Urdu":    { country:"Pakistan",   language:"Urdu",    lang:"ur", cls:"ur", dir:"rtl", prefix:"PK" },
-  "EN-English": { country:null,         language:"English", lang:"en", cls:"en", dir:"ltr", prefix:"EN" },
 };
 const COUNTRY_CODE = { "Bangladesh":"BD", "India":"IN", "Pakistan":"PK" };
 
@@ -176,7 +175,7 @@ function showIntake(){
     h("h1",null,"Emotion Perception Study"),
     h("p",null,"Thank you for your interest. First, a few quick questions about you. They are used only to describe the group of participants."),
     select("country","Which country are you from?",["Bangladesh","India","Pakistan","Other"]),
-    select("language","In which language will you answer the survey?",["Bengali","Hindi","Urdu","English"]),
+    select("language","In which language will you answer the survey?",["Bengali","Hindi","Urdu"]),
     select("age","Your age range",["Under 18","18–24","25–34","35–44","45–54","55+"]),
     select("gender","Gender",["Female","Male","Non-binary / other"],true),
     select("religion","Religion",["Islam","Hinduism","Christianity","Buddhism","Other religion","No religion"],true),
